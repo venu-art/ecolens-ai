@@ -14,7 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      calculations: {
+        Row: {
+          car_miles: number
+          car_type: string
+          created_at: string
+          diet: string
+          electricity: number
+          flights: number
+          gas: number
+          id: string
+          public_transit: number
+          recycling: boolean
+          renewable: boolean
+          shopping: number
+          total_emissions: number
+        }
+        Insert: {
+          car_miles?: number
+          car_type?: string
+          created_at?: string
+          diet?: string
+          electricity?: number
+          flights?: number
+          gas?: number
+          id?: string
+          public_transit?: number
+          recycling?: boolean
+          renewable?: boolean
+          shopping?: number
+          total_emissions: number
+        }
+        Update: {
+          car_miles?: number
+          car_type?: string
+          created_at?: string
+          diet?: string
+          electricity?: number
+          flights?: number
+          gas?: number
+          id?: string
+          public_transit?: number
+          recycling?: boolean
+          renewable?: boolean
+          shopping?: number
+          total_emissions?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
