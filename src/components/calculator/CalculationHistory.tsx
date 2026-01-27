@@ -1,15 +1,18 @@
 import { useEffect, useState, forwardRef, useImperativeHandle } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { History, Leaf, Calendar } from "lucide-react";
+import { History, Leaf, Calendar, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 
 interface Calculation {
   id: string;
   created_at: string;
+  calculation_date: string;
   car_miles: number;
   car_type: string;
+  vehicle_type: string;
   public_transit: number;
   flights: number;
   electricity: number;
@@ -26,15 +29,20 @@ export interface CalculationHistoryRef {
 }
 
 export const CalculationHistory = forwardRef<CalculationHistoryRef>((_, ref) => {
+  const navigate = useNavigate();
   const [history, setHistory] = useState<Calculation[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchHistory = async () => {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
       const { data, error } = await supabase
         .from("calculations")
         .select("*")
-        .order("created_at", { ascending: false })
+        .eq("user_id", user.id)
+        .order("calculation_date", { ascending: false })
         .limit(10);
 
       if (error) throw error;
@@ -53,6 +61,10 @@ export const CalculationHistory = forwardRef<CalculationHistoryRef>((_, ref) => 
   useImperativeHandle(ref, () => ({
     refetch: fetchHistory,
   }));
+
+  const handleClick = (calc: Calculation) => {
+    navigate(`/dashboard/${calc.id}`);
+  };
 
   if (loading) {
     return (
@@ -97,7 +109,8 @@ export const CalculationHistory = forwardRef<CalculationHistoryRef>((_, ref) => 
           {history.map((calc) => (
             <div
               key={calc.id}
-              className="flex items-center justify-between p-4 rounded-xl bg-muted/50 hover:bg-muted transition-colors"
+              onClick={() => handleClick(calc)}
+              className="flex items-center justify-between p-4 rounded-xl bg-muted/50 hover:bg-muted transition-colors cursor-pointer group"
             >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full gradient-eco flex items-center justify-center">
@@ -117,13 +130,16 @@ export const CalculationHistory = forwardRef<CalculationHistoryRef>((_, ref) => 
                   </div>
                   <div className="flex items-center gap-1 text-sm text-muted-foreground">
                     <Calendar className="w-3 h-3" />
-                    {format(new Date(calc.created_at), "MMM d, yyyy 'at' h:mm a")}
+                    {format(new Date(calc.calculation_date), "MMMM d, yyyy")}
                   </div>
                 </div>
               </div>
-              <div className="text-right text-sm text-muted-foreground hidden sm:block">
-                <p>{calc.car_miles} mi driving</p>
-                <p>{calc.electricity} kWh electricity</p>
+              <div className="flex items-center gap-4">
+                <div className="text-right text-sm text-muted-foreground hidden sm:block">
+                  <p>{calc.car_miles} mi driving</p>
+                  <p>{calc.electricity} kWh electricity</p>
+                </div>
+                <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
               </div>
             </div>
           ))}

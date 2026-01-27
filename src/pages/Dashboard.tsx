@@ -1,23 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import {
-  Car,
-  Zap,
-  ShoppingBag,
-  UtensilsCrossed,
-  ArrowDown,
-  ArrowUp,
-  Leaf,
-  Target,
-  TrendingDown,
-  Calendar,
-  Brain,
-} from "lucide-react";
+import { Leaf } from "lucide-react";
 import {
   LineChart,
   Line,
@@ -32,59 +19,195 @@ import {
   BarChart,
   Bar,
 } from "recharts";
+import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay } from "date-fns";
 
-// Mock data
-const monthlyData = [
-  { month: "Jan", emissions: 2.4 },
-  { month: "Feb", emissions: 2.2 },
-  { month: "Mar", emissions: 2.5 },
-  { month: "Apr", emissions: 2.1 },
-  { month: "May", emissions: 1.9 },
-  { month: "Jun", emissions: 1.7 },
-];
+interface Calculation {
+  id: string;
+  calculation_date: string;
+  car_miles: number;
+  car_type: string;
+  public_transit: number;
+  flights: number;
+  electricity: number;
+  gas: number;
+  renewable: boolean;
+  diet: string;
+  shopping: number;
+  recycling: boolean;
+  total_emissions: number;
+}
 
-const categoryData = [
-  { name: "Transport", value: 35, color: "hsl(158, 64%, 32%)" },
-  { name: "Energy", value: 28, color: "hsl(185, 72%, 40%)" },
-  { name: "Food", value: 22, color: "hsl(38, 92%, 50%)" },
-  { name: "Shopping", value: 15, color: "hsl(28, 35%, 45%)" },
-];
-
-const weeklyData = [
-  { day: "Mon", transport: 0.4, energy: 0.3, food: 0.2 },
-  { day: "Tue", transport: 0.5, energy: 0.2, food: 0.3 },
-  { day: "Wed", transport: 0.3, energy: 0.4, food: 0.2 },
-  { day: "Thu", transport: 0.6, energy: 0.3, food: 0.2 },
-  { day: "Fri", transport: 0.4, energy: 0.3, food: 0.4 },
-  { day: "Sat", transport: 0.2, energy: 0.5, food: 0.3 },
-  { day: "Sun", transport: 0.1, energy: 0.4, food: 0.4 },
-];
-
-const recommendations = [
-  {
-    id: 1,
-    title: "Switch to public transport",
-    description: "Using public transport instead of driving could reduce your emissions by 30%",
-    savings: "0.8 tons/year",
-    category: "Transport",
-  },
-  {
-    id: 2,
-    title: "Switch to renewable energy",
-    description: "Changing to a green energy provider could eliminate most of your home emissions",
-    savings: "1.2 tons/year",
-    category: "Energy",
-  },
-  {
-    id: 3,
-    title: "Reduce meat consumption",
-    description: "Eating plant-based meals 3 days a week could significantly lower your food footprint",
-    savings: "0.4 tons/year",
-    category: "Food",
-  },
-];
+const emissionFactors = {
+  car: { gasoline: 0.21, diesel: 0.18, hybrid: 0.12, electric: 0.05 },
+  publicTransit: 0.089,
+  flight: 0.255,
+  electricity: 0.42,
+  gas: 2.0,
+  diet: { vegan: 1.5, vegetarian: 1.7, mixed: 2.5, meatHeavy: 3.3 },
+  shopping: 0.02,
+};
 
 const Dashboard = () => {
+  const navigate = useNavigate();
+  const [calculations, setCalculations] = useState<Calculation[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const checkSessionAndFetch = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        navigate("/");
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("calculations")
+        .select("*")
+        .eq("user_id", session.user.id)
+        .order("calculation_date", { ascending: true });
+
+      if (error) {
+        console.error("Error fetching calculations:", error);
+      } else {
+        setCalculations(data || []);
+      }
+      setLoading(false);
+    };
+
+    checkSessionAndFetch();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (!session) {
+          navigate("/");
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (calculations.length === 0) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <main className="pt-20 pb-16">
+          <div className="container mx-auto px-4 text-center">
+            <div className="w-20 h-20 rounded-full gradient-eco flex items-center justify-center mx-auto mb-4">
+              <Leaf className="w-10 h-10 text-primary-foreground" />
+            </div>
+            <h1 className="text-3xl font-bold mb-4">
+              Your <span className="text-gradient-eco">Carbon Dashboard</span>
+            </h1>
+            <p className="text-muted-foreground mb-8">
+              No calculation data yet. Complete a calculation to see your dashboard.
+            </p>
+            <button
+              onClick={() => navigate("/calculator")}
+              className="px-6 py-3 rounded-full gradient-eco text-primary-foreground font-medium"
+            >
+              Start Calculating
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // Calculate aggregated data for charts
+  const calculateEmissions = (calc: Calculation) => {
+    const carEmission =
+      (calc.car_miles * emissionFactors.car[calc.car_type as keyof typeof emissionFactors.car]) / 1000;
+    const transitEmission = (calc.public_transit * emissionFactors.publicTransit) / 1000;
+    const flightEmission = calc.flights * emissionFactors.flight;
+    const transportTotal = carEmission + transitEmission + flightEmission;
+
+    let energyEmission =
+      (calc.electricity * emissionFactors.electricity) / 1000 +
+      (calc.gas * emissionFactors.gas) / 1000;
+    if (calc.renewable) energyEmission *= 0.2;
+
+    const dietEmission = emissionFactors.diet[calc.diet as keyof typeof emissionFactors.diet] / 12;
+    let shoppingEmission = calc.shopping * emissionFactors.shopping;
+    if (calc.recycling) shoppingEmission *= 0.7;
+    const lifestyleTotal = dietEmission + shoppingEmission;
+
+    return { transportTotal, energyEmission, lifestyleTotal };
+  };
+
+  // Monthly trend data
+  const monthlyData = calculations.slice(-10).map((calc) => ({
+    date: format(new Date(calc.calculation_date), "MMM d"),
+    emissions: calc.total_emissions,
+  }));
+
+  // Category breakdown (aggregate of all calculations)
+  const totals = calculations.reduce(
+    (acc, calc) => {
+      const { transportTotal, energyEmission, lifestyleTotal } = calculateEmissions(calc);
+      return {
+        transport: acc.transport + transportTotal,
+        energy: acc.energy + energyEmission,
+        lifestyle: acc.lifestyle + lifestyleTotal,
+      };
+    },
+    { transport: 0, energy: 0, lifestyle: 0 }
+  );
+
+  const totalEmissions = totals.transport + totals.energy + totals.lifestyle;
+
+  const categoryData = [
+    { name: "Transport", value: Math.round((totals.transport / totalEmissions) * 100) || 0, color: "hsl(158, 64%, 32%)" },
+    { name: "Energy", value: Math.round((totals.energy / totalEmissions) * 100) || 0, color: "hsl(185, 72%, 40%)" },
+    { name: "Lifestyle", value: Math.round((totals.lifestyle / totalEmissions) * 100) || 0, color: "hsl(38, 92%, 50%)" },
+  ];
+
+  // Weekly breakdown - only show days with actual data
+  const today = new Date();
+  const weekStart = startOfWeek(today, { weekStartsOn: 1 });
+  const weekEnd = endOfWeek(today, { weekStartsOn: 1 });
+  const weekDays = eachDayOfInterval({ start: weekStart, end: weekEnd });
+
+  const weeklyData = weekDays
+    .map((day) => {
+      const dayCalcs = calculations.filter((calc) =>
+        isSameDay(new Date(calc.calculation_date), day)
+      );
+
+      if (dayCalcs.length === 0) {
+        return null;
+      }
+
+      const dayTotals = dayCalcs.reduce(
+        (acc, calc) => {
+          const { transportTotal, energyEmission, lifestyleTotal } = calculateEmissions(calc);
+          return {
+            transport: acc.transport + transportTotal,
+            energy: acc.energy + energyEmission,
+            lifestyle: acc.lifestyle + lifestyleTotal,
+          };
+        },
+        { transport: 0, energy: 0, lifestyle: 0 }
+      );
+
+      return {
+        day: format(day, "EEE"),
+        date: format(day, "MMM d"),
+        transport: Number(dayTotals.transport.toFixed(3)),
+        energy: Number(dayTotals.energy.toFixed(3)),
+        lifestyle: Number(dayTotals.lifestyle.toFixed(3)),
+      };
+    })
+    .filter((item) => item !== null);
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -96,78 +219,8 @@ const Dashboard = () => {
               Your <span className="text-gradient-eco">Carbon Dashboard</span>
             </h1>
             <p className="text-muted-foreground">
-              Track your environmental impact and discover ways to reduce it
+              Visualizations based on your {calculations.length} calculation{calculations.length !== 1 ? "s" : ""}
             </p>
-          </div>
-
-          {/* Stats Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <Card variant="stat">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <Leaf className="w-6 h-6 text-primary" />
-                  </div>
-                  <Badge variant="leaf" className="flex items-center gap-1">
-                    <ArrowDown className="w-3 h-3" />
-                    12%
-                  </Badge>
-                </div>
-                <div className="mt-4">
-                  <p className="text-sm text-muted-foreground">Total CO₂ This Month</p>
-                  <p className="text-2xl font-bold">1.7 tons</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card variant="stat">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center">
-                    <TrendingDown className="w-6 h-6 text-secondary" />
-                  </div>
-                  <Badge variant="ocean" className="flex items-center gap-1">
-                    <ArrowDown className="w-3 h-3" />
-                    8%
-                  </Badge>
-                </div>
-                <div className="mt-4">
-                  <p className="text-sm text-muted-foreground">vs Last Month</p>
-                  <p className="text-2xl font-bold">-0.2 tons</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card variant="stat">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center">
-                    <Target className="w-6 h-6 text-accent" />
-                  </div>
-                  <Badge variant="gold">On Track</Badge>
-                </div>
-                <div className="mt-4">
-                  <p className="text-sm text-muted-foreground">Monthly Goal</p>
-                  <p className="text-2xl font-bold">85% Complete</p>
-                </div>
-                <Progress value={85} variant="eco" className="mt-2 h-2" />
-              </CardContent>
-            </Card>
-
-            <Card variant="stat">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-12 h-12 rounded-xl bg-eco-earth/10 flex items-center justify-center">
-                    <Calendar className="w-6 h-6 text-eco-earth" />
-                  </div>
-                  <Badge variant="earth">Active</Badge>
-                </div>
-                <div className="mt-4">
-                  <p className="text-sm text-muted-foreground">Tracking Days</p>
-                  <p className="text-2xl font-bold">42 Days</p>
-                </div>
-              </CardContent>
-            </Card>
           </div>
 
           {/* Charts Row */}
@@ -176,7 +229,7 @@ const Dashboard = () => {
             <Card variant="elevated">
               <CardHeader>
                 <CardTitle>Emissions Trend</CardTitle>
-                <CardDescription>Your CO₂ emissions over the last 6 months</CardDescription>
+                <CardDescription>Your CO₂ emissions over time</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-64">
@@ -184,7 +237,7 @@ const Dashboard = () => {
                     <LineChart data={monthlyData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                       <XAxis
-                        dataKey="month"
+                        dataKey="date"
                         stroke="hsl(var(--muted-foreground))"
                         fontSize={12}
                       />
@@ -266,95 +319,48 @@ const Dashboard = () => {
           </div>
 
           {/* Weekly Breakdown */}
-          <Card variant="elevated" className="mb-8">
+          <Card variant="elevated">
             <CardHeader>
               <CardTitle>Weekly Activity Breakdown</CardTitle>
-              <CardDescription>Your emissions by category this week</CardDescription>
+              <CardDescription>
+                Your emissions by category this week (only showing days with data)
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={weeklyData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                    <YAxis
-                      stroke="hsl(var(--muted-foreground))"
-                      fontSize={12}
-                      tickFormatter={(value) => `${value}t`}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        borderColor: "hsl(var(--border))",
-                        borderRadius: "0.5rem",
-                      }}
-                    />
-                    <Bar dataKey="transport" stackId="a" fill="hsl(158, 64%, 32%)" radius={[0, 0, 0, 0]} />
-                    <Bar dataKey="energy" stackId="a" fill="hsl(185, 72%, 40%)" radius={[0, 0, 0, 0]} />
-                    <Bar dataKey="food" stackId="a" fill="hsl(38, 92%, 50%)" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              {weeklyData.length > 0 ? (
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={weeklyData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <YAxis
+                        stroke="hsl(var(--muted-foreground))"
+                        fontSize={12}
+                        tickFormatter={(value) => `${value}t`}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "hsl(var(--card))",
+                          borderColor: "hsl(var(--border))",
+                          borderRadius: "0.5rem",
+                        }}
+                        formatter={(value: number) => [`${value} tons`, ""]}
+                      />
+                      <Bar dataKey="transport" stackId="a" fill="hsl(158, 64%, 32%)" name="Transport" radius={[0, 0, 0, 0]} />
+                      <Bar dataKey="energy" stackId="a" fill="hsl(185, 72%, 40%)" name="Energy" radius={[0, 0, 0, 0]} />
+                      <Bar dataKey="lifestyle" stackId="a" fill="hsl(38, 92%, 50%)" name="Lifestyle" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="h-64 flex items-center justify-center text-muted-foreground">
+                  <p>No calculations recorded this week</p>
+                </div>
+              )}
             </CardContent>
           </Card>
-
-          {/* AI Recommendations */}
-          <div className="mb-8">
-            <div className="flex items-center gap-2 mb-6">
-              <div className="w-10 h-10 rounded-xl gradient-eco flex items-center justify-center">
-                <Brain className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <div>
-                <h2 className="text-xl font-semibold">AI Recommendations</h2>
-                <p className="text-sm text-muted-foreground">
-                  Personalized suggestions to reduce your footprint
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {recommendations.map((rec, index) => (
-                <Card
-                  key={rec.id}
-                  variant="eco"
-                  className="opacity-0 animate-fade-in-up"
-                  style={{
-                    animationDelay: `${index * 100}ms`,
-                    animationFillMode: "forwards",
-                  }}
-                >
-                  <CardHeader>
-                    <Badge
-                      variant={
-                        rec.category === "Transport"
-                          ? "leaf"
-                          : rec.category === "Energy"
-                          ? "ocean"
-                          : "earth"
-                      }
-                      className="w-fit mb-2"
-                    >
-                      {rec.category}
-                    </Badge>
-                    <CardTitle className="text-lg">{rec.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground mb-4">{rec.description}</p>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-primary">
-                        Save {rec.savings}
-                      </span>
-                      <Button size="sm" variant="outline">
-                        Learn More
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 };
