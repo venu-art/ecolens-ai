@@ -14,8 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      achievements: {
+        Row: {
+          badge_id: string
+          earned_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          badge_id: string
+          earned_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          badge_id?: string
+          earned_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       calculations: {
         Row: {
+          calculation_date: string
           car_miles: number
           car_type: string
           created_at: string
@@ -29,8 +51,11 @@ export type Database = {
           renewable: boolean
           shopping: number
           total_emissions: number
+          user_id: string | null
+          vehicle_type: string
         }
         Insert: {
+          calculation_date?: string
           car_miles?: number
           car_type?: string
           created_at?: string
@@ -44,8 +69,11 @@ export type Database = {
           renewable?: boolean
           shopping?: number
           total_emissions: number
+          user_id?: string | null
+          vehicle_type?: string
         }
         Update: {
+          calculation_date?: string
           car_miles?: number
           car_type?: string
           created_at?: string
@@ -59,12 +87,52 @@ export type Database = {
           renewable?: boolean
           shopping?: number
           total_emissions?: number
+          user_id?: string | null
+          vehicle_type?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
     }
     Views: {
-      [_ in never]: never
+      user_stats: {
+        Row: {
+          avg_emissions: number | null
+          badge_count: number | null
+          name: string | null
+          total_calculations: number | null
+          total_emissions: number | null
+          tracking_days: number | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       [_ in never]: never
