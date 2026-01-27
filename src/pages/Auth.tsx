@@ -5,11 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Leaf, Mail, Lock } from "lucide-react";
+import { Leaf, Mail, Lock, User } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { z } from "zod";
 
-const authSchema = z.object({
+const loginSchema = z.object({
+  email: z.string().trim().email({ message: "Invalid email address" }).max(255),
+  password: z.string().min(6, { message: "Password must be at least 6 characters" }).max(100),
+});
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2, { message: "Name must be at least 2 characters" }).max(100),
   email: z.string().trim().email({ message: "Invalid email address" }).max(255),
   password: z.string().min(6, { message: "Password must be at least 6 characters" }).max(100),
 });
@@ -17,13 +23,13 @@ const authSchema = z.object({
 const Auth = () => {
   const navigate = useNavigate();
   const [isLogin, setIsLogin] = useState(true);
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
 
   useEffect(() => {
-    // Check if user is already logged in
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
@@ -34,7 +40,6 @@ const Auth = () => {
 
     checkSession();
 
-    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (session) {
@@ -49,15 +54,26 @@ const Auth = () => {
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate input
-    const result = authSchema.safeParse({ email, password });
-    if (!result.success) {
-      toast({
-        title: "Validation Error",
-        description: result.error.errors[0].message,
-        variant: "destructive",
-      });
-      return;
+    if (isLogin) {
+      const result = loginSchema.safeParse({ email, password });
+      if (!result.success) {
+        toast({
+          title: "Validation Error",
+          description: result.error.errors[0].message,
+          variant: "destructive",
+        });
+        return;
+      }
+    } else {
+      const result = registerSchema.safeParse({ name, email, password });
+      if (!result.success) {
+        toast({
+          title: "Validation Error",
+          description: result.error.errors[0].message,
+          variant: "destructive",
+        });
+        return;
+      }
     }
 
     setLoading(true);
@@ -75,14 +91,34 @@ const Auth = () => {
         });
       } else {
         const redirectUrl = `${window.location.origin}/home`;
-        const { error } = await supabase.auth.signUp({
+        const { data: authData, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
             emailRedirectTo: redirectUrl,
           },
         });
-        if (error) throw error;
+        if (authError) throw authError;
+
+        // Create profile with user's name
+        if (authData.user) {
+          const { error: profileError } = await supabase.from("profiles").insert({
+            user_id: authData.user.id,
+            name: name.trim(),
+            email: email.trim(),
+          });
+          
+          if (profileError) {
+            console.error("Error creating profile:", profileError);
+          }
+
+          // Award first registration badge
+          await supabase.from("achievements").insert({
+            user_id: authData.user.id,
+            badge_id: "first-steps",
+          });
+        }
+
         toast({
           title: "Account created!",
           description: "You have successfully registered.",
@@ -113,7 +149,6 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="p-4">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg gradient-eco flex items-center justify-center">
@@ -123,17 +158,14 @@ const Auth = () => {
         </div>
       </header>
 
-      {/* Auth Card */}
       <main className="flex items-center justify-center px-4 pt-8 pb-16">
         <Card variant="elevated" className="w-full max-w-sm">
           <CardContent className="pt-8 pb-6">
-            {/* Logo & Title */}
             <div className="text-center mb-8">
               <h1 className="text-2xl font-bold text-gradient-eco mb-2">ECOLENS</h1>
               <p className="text-muted-foreground text-sm">Track Your Carbon Footprint</p>
             </div>
 
-            {/* Toggle */}
             <div className="flex rounded-full border-2 border-primary p-1 mb-6">
               <button
                 type="button"
@@ -159,8 +191,27 @@ const Auth = () => {
               </button>
             </div>
 
-            {/* Form */}
             <form onSubmit={handleAuth} className="space-y-4">
+              {!isLogin && (
+                <div className="space-y-2">
+                  <Label htmlFor="name" className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Full Name
+                  </Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      id="name"
+                      type="text"
+                      placeholder="Enter your full name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="pl-10"
+                      required={!isLogin}
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-xs uppercase tracking-wide text-muted-foreground">
                   Email
