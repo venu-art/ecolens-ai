@@ -26,6 +26,7 @@ interface Calculation {
   calculation_date: string;
   car_miles: number;
   car_type: string;
+  vehicle_type: string;
   public_transit: number;
   flights: number;
   electricity: number;
@@ -37,14 +38,16 @@ interface Calculation {
   total_emissions: number;
 }
 
+// Emission factors in kg CO₂
 const emissionFactors = {
-  car: { gasoline: 0.21, diesel: 0.18, hybrid: 0.12, electric: 0.05 },
+  car: { petrol: 0.21, diesel: 0.18, electric: 0.05, gasoline: 0.21, hybrid: 0.12 },
+  bike: { petrol: 0.05, diesel: 0.04, electric: 0.01, gasoline: 0.05, hybrid: 0.03 },
   publicTransit: 0.089,
-  flight: 0.255,
+  flight: 255,
   electricity: 0.42,
   gas: 2.0,
   diet: { vegan: 1.5, vegetarian: 1.7, mixed: 2.5, meatHeavy: 3.3 },
-  shopping: 0.02,
+  shopping: 0.0003,
 };
 
 const Dashboard = () => {
@@ -122,20 +125,18 @@ const Dashboard = () => {
     );
   }
 
-  // Calculate aggregated data for charts
+  // Calculate aggregated data for charts (in kg)
   const calculateEmissions = (calc: Calculation) => {
-    const carEmission =
-      (calc.car_miles * emissionFactors.car[calc.car_type as keyof typeof emissionFactors.car]) / 1000;
-    const transitEmission = (calc.public_transit * emissionFactors.publicTransit) / 1000;
+    const vehicleFactors = calc.vehicle_type === "bike" ? emissionFactors.bike : emissionFactors.car;
+    const carEmission = calc.car_miles * (vehicleFactors[calc.car_type as keyof typeof vehicleFactors] || 0.21);
+    const transitEmission = calc.public_transit * emissionFactors.publicTransit;
     const flightEmission = calc.flights * emissionFactors.flight;
     const transportTotal = carEmission + transitEmission + flightEmission;
 
-    let energyEmission =
-      (calc.electricity * emissionFactors.electricity) / 1000 +
-      (calc.gas * emissionFactors.gas) / 1000;
+    let energyEmission = (calc.electricity * emissionFactors.electricity) + (calc.gas * emissionFactors.gas);
     if (calc.renewable) energyEmission *= 0.2;
 
-    const dietEmission = emissionFactors.diet[calc.diet as keyof typeof emissionFactors.diet] / 12;
+    const dietEmission = emissionFactors.diet[calc.diet as keyof typeof emissionFactors.diet] || 2.5;
     let shoppingEmission = calc.shopping * emissionFactors.shopping;
     if (calc.recycling) shoppingEmission *= 0.7;
     const lifestyleTotal = dietEmission + shoppingEmission;
@@ -143,11 +144,15 @@ const Dashboard = () => {
     return { transportTotal, energyEmission, lifestyleTotal };
   };
 
-  // Monthly trend data
-  const monthlyData = calculations.slice(-10).map((calc) => ({
-    date: format(new Date(calc.calculation_date), "MMM d"),
-    emissions: calc.total_emissions,
-  }));
+  // Monthly trend data (in kg)
+  const monthlyData = calculations.slice(-10).map((calc) => {
+    const { transportTotal, energyEmission, lifestyleTotal } = calculateEmissions(calc);
+    const totalKg = transportTotal + energyEmission + lifestyleTotal;
+    return {
+      date: format(new Date(calc.calculation_date), "MMM d"),
+      emissions: Number(totalKg.toFixed(2)),
+    };
+  });
 
   // Category breakdown (aggregate of all calculations)
   const totals = calculations.reduce(
@@ -201,9 +206,9 @@ const Dashboard = () => {
       return {
         day: format(day, "EEE"),
         date: format(day, "MMM d"),
-        transport: Number(dayTotals.transport.toFixed(3)),
-        energy: Number(dayTotals.energy.toFixed(3)),
-        lifestyle: Number(dayTotals.lifestyle.toFixed(3)),
+        transport: Number(dayTotals.transport.toFixed(2)),
+        energy: Number(dayTotals.energy.toFixed(2)),
+        lifestyle: Number(dayTotals.lifestyle.toFixed(2)),
       };
     })
     .filter((item) => item !== null);
@@ -219,7 +224,7 @@ const Dashboard = () => {
               Your <span className="text-gradient-eco">Carbon Dashboard</span>
             </h1>
             <p className="text-muted-foreground">
-              Visualizations based on your {calculations.length} calculation{calculations.length !== 1 ? "s" : ""}
+              Visualizations based on your {calculations.length} calculation{calculations.length !== 1 ? "s" : ""} (all values in kg CO₂)
             </p>
           </div>
 
@@ -229,7 +234,7 @@ const Dashboard = () => {
             <Card variant="elevated">
               <CardHeader>
                 <CardTitle>Emissions Trend</CardTitle>
-                <CardDescription>Your CO₂ emissions over time</CardDescription>
+                <CardDescription>Your CO₂ emissions over time (kg)</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-64">
@@ -244,7 +249,7 @@ const Dashboard = () => {
                       <YAxis
                         stroke="hsl(var(--muted-foreground))"
                         fontSize={12}
-                        tickFormatter={(value) => `${value}t`}
+                        tickFormatter={(value) => `${value}kg`}
                       />
                       <Tooltip
                         contentStyle={{
@@ -252,7 +257,7 @@ const Dashboard = () => {
                           borderColor: "hsl(var(--border))",
                           borderRadius: "0.5rem",
                         }}
-                        formatter={(value: number) => [`${value} tons`, "CO₂"]}
+                        formatter={(value: number) => [`${value} kg`, "CO₂"]}
                       />
                       <Line
                         type="monotone"
@@ -323,7 +328,7 @@ const Dashboard = () => {
             <CardHeader>
               <CardTitle>Weekly Activity Breakdown</CardTitle>
               <CardDescription>
-                Your emissions by category this week (only showing days with data)
+                Your emissions by category this week in kg CO₂ (only showing days with data)
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -336,7 +341,7 @@ const Dashboard = () => {
                       <YAxis
                         stroke="hsl(var(--muted-foreground))"
                         fontSize={12}
-                        tickFormatter={(value) => `${value}t`}
+                        tickFormatter={(value) => `${value}kg`}
                       />
                       <Tooltip
                         contentStyle={{
@@ -344,7 +349,7 @@ const Dashboard = () => {
                           borderColor: "hsl(var(--border))",
                           borderRadius: "0.5rem",
                         }}
-                        formatter={(value: number) => [`${value} tons`, ""]}
+                        formatter={(value: number) => [`${value} kg`, ""]}
                       />
                       <Bar dataKey="transport" stackId="a" fill="hsl(158, 64%, 32%)" name="Transport" radius={[0, 0, 0, 0]} />
                       <Bar dataKey="energy" stackId="a" fill="hsl(185, 72%, 40%)" name="Energy" radius={[0, 0, 0, 0]} />

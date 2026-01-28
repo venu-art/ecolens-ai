@@ -28,6 +28,9 @@ export interface CalculationHistoryRef {
   refetch: () => void;
 }
 
+// Average daily emission benchmark in kg CO₂
+const DAILY_AVERAGE_KG = 13;
+
 export const CalculationHistory = forwardRef<CalculationHistoryRef>((_, ref) => {
   const navigate = useNavigate();
   const [history, setHistory] = useState<Calculation[]>([]);
@@ -119,13 +122,13 @@ export const CalculationHistory = forwardRef<CalculationHistoryRef>((_, ref) => 
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-lg">
-                      {calc.total_emissions} tons CO₂
+                      {calc.total_emissions.toFixed(2)} kg CO₂
                     </span>
                     <Badge
-                      variant={calc.total_emissions < 4 ? "eco" : "secondary"}
+                      variant={calc.total_emissions <= DAILY_AVERAGE_KG ? "eco" : "secondary"}
                       className="text-xs"
                     >
-                      {calc.total_emissions < 4 ? "Below Avg" : "Above Avg"}
+                      {calc.total_emissions <= DAILY_AVERAGE_KG ? "Below Avg" : "Above Avg"}
                     </Badge>
                   </div>
                   <div className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -136,7 +139,7 @@ export const CalculationHistory = forwardRef<CalculationHistoryRef>((_, ref) => 
               </div>
               <div className="flex items-center gap-4">
                 <div className="text-right text-sm text-muted-foreground hidden sm:block">
-                  <p>{calc.car_miles} mi driving</p>
+                  <p>{calc.car_miles} km driving</p>
                   <p>{calc.electricity} kWh electricity</p>
                 </div>
                 <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />

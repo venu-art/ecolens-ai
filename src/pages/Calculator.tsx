@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils";
 
 interface ActivityData {
   transport: {
-    carMiles: number;
+    carKm: number;
     carType: string;
     vehicleType: string;
     publicTransit: number;
@@ -61,8 +61,8 @@ interface ActivityData {
 
 const initialData: ActivityData = {
   transport: {
-    carMiles: 0,
-    carType: "gasoline",
+    carKm: 0,
+    carType: "petrol",
     vehicleType: "car",
     publicTransit: 0,
     flights: 0,
@@ -79,17 +79,21 @@ const initialData: ActivityData = {
   },
 };
 
-// Emission factors (per day for daily tracking)
+// Emission factors in kg CO₂ (per day for daily tracking)
+// Using km-based emission factors
 const emissionFactors = {
-  car: { gasoline: 0.21, diesel: 0.18, hybrid: 0.12, electric: 0.05 },
-  bike: { gasoline: 0.05, diesel: 0.04, hybrid: 0.03, electric: 0.01 },
-  publicTransit: 0.089,
-  flight: 0.255,
-  electricity: 0.42,
-  gas: 2.0,
-  diet: { vegan: 1.5, vegetarian: 1.7, mixed: 2.5, meatHeavy: 3.3 },
-  shopping: 0.02,
+  car: { petrol: 0.21, diesel: 0.18, electric: 0.05 },
+  bike: { petrol: 0.05, diesel: 0.04, electric: 0.01 },
+  publicTransit: 0.089, // kg per km
+  flight: 255, // kg per flight (average short-haul)
+  electricity: 0.42, // kg per kWh
+  gas: 2.0, // kg per therm
+  diet: { vegan: 1.5, vegetarian: 1.7, mixed: 2.5, meatHeavy: 3.3 }, // kg per day
+  shopping: 0.0003, // kg per ₹ (adjusted for INR)
 };
+
+// Average daily emission benchmark in kg CO₂
+const DAILY_AVERAGE_KG = 13; // ~13 kg CO₂/day average
 
 const CalculatorPage = () => {
   const navigate = useNavigate();
@@ -127,8 +131,82 @@ const CalculatorPage = () => {
     navigate("/dashboard");
   };
 
+  const generateAIRecommendations = (emissions: {
+    transport: number;
+    energy: number;
+    lifestyle: number;
+    total: number;
+  }) => {
+    const recommendations: string[] = [];
+    
+    // Transport recommendations
+    if (emissions.transport > 5) {
+      recommendations.push("🚗 Consider carpooling or using public transport to reduce your transportation emissions.");
+      if (data.transport.vehicleType === "car" && data.transport.carType !== "electric") {
+        recommendations.push("⚡ Switching to an electric vehicle could significantly reduce your carbon footprint.");
+      }
+    }
+    if (data.transport.flights > 0) {
+      recommendations.push("✈️ Air travel has a high carbon impact. Consider video conferencing for meetings when possible.");
+    }
+    
+    // Energy recommendations
+    if (emissions.energy > 3) {
+      recommendations.push("💡 Reduce electricity usage by switching to LED bulbs and energy-efficient appliances.");
+      if (!data.energy.renewable) {
+        recommendations.push("🌱 Consider switching to a renewable energy provider or installing solar panels.");
+      }
+    }
+    
+    // Lifestyle recommendations
+    if (data.lifestyle.diet === "meatHeavy") {
+      recommendations.push("🥗 Reducing meat consumption, especially beef, can significantly lower your carbon footprint.");
+    } else if (data.lifestyle.diet === "mixed") {
+      recommendations.push("🥬 Try incorporating more plant-based meals into your diet for environmental benefits.");
+    }
+    
+    if (!data.lifestyle.recycling) {
+      recommendations.push("♻️ Start recycling and composting to reduce waste and associated emissions.");
+    }
+    
+    if (data.lifestyle.shopping > 500) {
+      recommendations.push("🛍️ Consider buying second-hand items or reducing overall consumption to lower your shopping footprint.");
+    }
+    
+    // General recommendations based on total
+    if (emissions.total < DAILY_AVERAGE_KG) {
+      recommendations.push("🌟 Great job! You're already below the average. Keep up the sustainable practices!");
+    } else {
+      recommendations.push("📊 Track your emissions daily to identify patterns and opportunities for improvement.");
+    }
+    
+    return recommendations.slice(0, 5); // Return top 5 recommendations
+  };
+
   const handleDownloadReport = () => {
     if (result === null) return;
+    
+    // Calculate individual emissions for AI recommendations
+    const vehicleFactors = data.transport.vehicleType === "bike" ? emissionFactors.bike : emissionFactors.car;
+    const carEmission = data.transport.carKm * vehicleFactors[data.transport.carType as keyof typeof vehicleFactors];
+    const transitEmission = data.transport.publicTransit * emissionFactors.publicTransit;
+    const flightEmission = data.transport.flights * emissionFactors.flight;
+    const transportTotal = carEmission + transitEmission + flightEmission;
+    
+    let energyEmission = (data.energy.electricity * emissionFactors.electricity) + (data.energy.gas * emissionFactors.gas);
+    if (data.energy.renewable) energyEmission *= 0.2;
+    
+    const dietEmission = emissionFactors.diet[data.lifestyle.diet as keyof typeof emissionFactors.diet];
+    let shoppingEmission = data.lifestyle.shopping * emissionFactors.shopping;
+    if (data.lifestyle.recycling) shoppingEmission *= 0.7;
+    const lifestyleTotal = dietEmission + shoppingEmission;
+    
+    const aiRecommendations = generateAIRecommendations({
+      transport: transportTotal,
+      energy: energyEmission,
+      lifestyle: lifestyleTotal,
+      total: result,
+    });
     
     const reportContent = `
 ECOLENS CARBON FOOTPRINT REPORT
@@ -138,34 +216,39 @@ Calculation Date: ${format(selectedDate, "PPP")}
 
 SUMMARY
 -------
-Total Daily Emissions: ${result} tons CO₂
+Total Daily Emissions: ${result.toFixed(2)} kg CO₂
 
 BREAKDOWN BY CATEGORY
 ---------------------
-Transportation:
+Transportation: ${transportTotal.toFixed(2)} kg CO₂
   - Vehicle Type: ${data.transport.vehicleType}
-  - Distance: ${data.transport.carMiles} miles (${data.transport.carType})
-  - Public Transport: ${data.transport.publicTransit} miles
+  - Distance: ${data.transport.carKm} km (${data.transport.carType})
+  - Public Transport: ${data.transport.publicTransit} km
   - Flights: ${data.transport.flights} trips today
 
-Energy:
+Energy: ${energyEmission.toFixed(2)} kg CO₂
   - Electricity: ${data.energy.electricity} kWh
   - Natural Gas: ${data.energy.gas} therms
   - Renewable Energy: ${data.energy.renewable ? "Yes" : "No"}
 
-Lifestyle:
+Lifestyle: ${lifestyleTotal.toFixed(2)} kg CO₂
   - Diet: ${data.lifestyle.diet}
-  - Daily Shopping: $${data.lifestyle.shopping}
+  - Daily Shopping: ₹${data.lifestyle.shopping}
   - Active Recycling: ${data.lifestyle.recycling ? "Yes" : "No"}
 
 COMPARISON
 ----------
-Average person: ~0.13 tons CO₂/day
-Your footprint: ${result} tons CO₂/day
-${result < 0.13 ? "Great job! You're below average." : "There's room for improvement."}
+Average person: ~${DAILY_AVERAGE_KG} kg CO₂/day
+Your footprint: ${result.toFixed(2)} kg CO₂/day
+${result <= DAILY_AVERAGE_KG ? "✓ Great job! You're below or at the average." : "△ There's room for improvement."}
+
+AI-POWERED RECOMMENDATIONS
+--------------------------
+${aiRecommendations.map((rec, i) => `${i + 1}. ${rec}`).join('\n')}
 
 ================================
-Report generated by Ecolens
+Report generated by EcoLens
+Track. Reduce. Sustain.
 `;
 
     const blob = new Blob([reportContent], { type: "text/plain" });
@@ -180,7 +263,7 @@ Report generated by Ecolens
     
     toast({
       title: "Report Downloaded!",
-      description: "Your carbon footprint report has been saved.",
+      description: "Your carbon footprint report with AI recommendations has been saved.",
     });
   };
 
@@ -195,36 +278,33 @@ Report generated by Ecolens
       return;
     }
 
-    // Transport emissions (per day)
+    // Transport emissions (in kg CO₂)
     const vehicleFactors = data.transport.vehicleType === "bike" ? emissionFactors.bike : emissionFactors.car;
-    const carEmission =
-      (data.transport.carMiles * vehicleFactors[data.transport.carType as keyof typeof vehicleFactors]) / 1000;
-    const transitEmission = (data.transport.publicTransit * emissionFactors.publicTransit) / 1000;
+    const carEmission = data.transport.carKm * vehicleFactors[data.transport.carType as keyof typeof vehicleFactors];
+    const transitEmission = data.transport.publicTransit * emissionFactors.publicTransit;
     const flightEmission = data.transport.flights * emissionFactors.flight;
 
-    // Energy emissions (per day)
-    let energyEmission =
-      (data.energy.electricity * emissionFactors.electricity) / 1000 +
-      (data.energy.gas * emissionFactors.gas) / 1000;
+    // Energy emissions (in kg CO₂)
+    let energyEmission = (data.energy.electricity * emissionFactors.electricity) + (data.energy.gas * emissionFactors.gas);
     if (data.energy.renewable) energyEmission *= 0.2;
 
-    // Lifestyle emissions (per day)
-    const dietEmission = emissionFactors.diet[data.lifestyle.diet as keyof typeof emissionFactors.diet] / 365;
+    // Lifestyle emissions (in kg CO₂)
+    const dietEmission = emissionFactors.diet[data.lifestyle.diet as keyof typeof emissionFactors.diet];
     let shoppingEmission = data.lifestyle.shopping * emissionFactors.shopping;
     if (data.lifestyle.recycling) shoppingEmission *= 0.7;
 
     const total = carEmission + transitEmission + flightEmission + energyEmission + dietEmission + shoppingEmission;
-    const roundedTotal = Math.round(total * 1000) / 1000;
+    const roundedTotal = Math.round(total * 100) / 100;
 
     setResult(roundedTotal);
 
-    // Save to database
+    // Save to database (storing in kg, but we save car_miles field as km for compatibility)
     setSaving(true);
     try {
       const { error } = await supabase.from("calculations").insert({
         user_id: user.id,
         calculation_date: format(selectedDate, "yyyy-MM-dd"),
-        car_miles: data.transport.carMiles,
+        car_miles: data.transport.carKm, // This is now km
         car_type: data.transport.carType,
         vehicle_type: data.transport.vehicleType,
         public_transit: data.transport.publicTransit,
@@ -242,7 +322,7 @@ Report generated by Ecolens
 
       toast({
         title: "Calculation Complete & Saved!",
-        description: `Your daily carbon footprint for ${format(selectedDate, "PPP")} is ${roundedTotal.toFixed(3)} tons CO₂`,
+        description: `Your daily carbon footprint for ${format(selectedDate, "PPP")} is ${roundedTotal.toFixed(2)} kg CO₂`,
       });
 
       // Refresh history
@@ -253,7 +333,7 @@ Report generated by Ecolens
       console.error("Error saving calculation:", error);
       toast({
         title: "Calculation Complete!",
-        description: `Your footprint is ${roundedTotal.toFixed(3)} tons CO₂ (failed to save to history)`,
+        description: `Your footprint is ${roundedTotal.toFixed(2)} kg CO₂ (failed to save to history)`,
         variant: "destructive",
       });
     } finally {
@@ -290,7 +370,7 @@ Report generated by Ecolens
               Calculate Your <span className="text-gradient-eco">Daily Carbon Footprint</span>
             </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Track your daily CO₂ emissions for accurate monitoring and meaningful insights
+              Track your daily CO₂ emissions in kilograms for accurate monitoring and meaningful insights
             </p>
           </div>
 
@@ -397,18 +477,18 @@ Report generated by Ecolens
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="carMiles">Daily distance (miles)</Label>
+                        <Label htmlFor="carKm">Daily distance (km)</Label>
                         <Input
-                          id="carMiles"
+                          id="carKm"
                           type="number"
                           placeholder="0"
-                          value={data.transport.carMiles || ""}
+                          value={data.transport.carKm || ""}
                           onChange={(e) =>
                             setData({
                               ...data,
                               transport: {
                                 ...data.transport,
-                                carMiles: Number(e.target.value),
+                                carKm: Number(e.target.value),
                               },
                             })
                           }
@@ -429,9 +509,8 @@ Report generated by Ecolens
                             <SelectValue placeholder="Select type" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="gasoline">Gasoline</SelectItem>
+                            <SelectItem value="petrol">Petrol</SelectItem>
                             <SelectItem value="diesel">Diesel</SelectItem>
-                            <SelectItem value="hybrid">Hybrid</SelectItem>
                             <SelectItem value="electric">Electric</SelectItem>
                           </SelectContent>
                         </Select>
@@ -439,7 +518,7 @@ Report generated by Ecolens
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="publicTransit">Public transport distance (miles)</Label>
+                      <Label htmlFor="publicTransit">Public transport distance (km)</Label>
                       <Input
                         id="publicTransit"
                         type="number"
@@ -612,13 +691,13 @@ Report generated by Ecolens
                           <SelectItem value="vegan">Vegan</SelectItem>
                           <SelectItem value="vegetarian">Vegetarian</SelectItem>
                           <SelectItem value="mixed">Mixed (balanced)</SelectItem>
-                          <SelectItem value="meatHeavy">Meat-heavy</SelectItem>
+                          <SelectItem value="meatHeavy">Non-Vegetarian</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="shopping">Daily spending on goods ($)</Label>
+                      <Label htmlFor="shopping">Daily spending on goods (₹)</Label>
                       <Input
                         id="shopping"
                         type="number"
@@ -716,17 +795,24 @@ Report generated by Ecolens
                     for {format(selectedDate, "MMMM d, yyyy")}
                   </p>
                   <div className="text-5xl font-bold text-gradient-eco mb-2">
-                    {result.toFixed(3)} tons
+                    {result.toFixed(2)} kg
                   </div>
-                  <p className="text-muted-foreground mb-6">CO₂ equivalent per day</p>
+                  <p className="text-muted-foreground mb-4">CO₂ equivalent per day</p>
+                  
+                  <Badge 
+                    variant={result <= DAILY_AVERAGE_KG ? "eco" : "secondary"} 
+                    className="mb-6 text-sm px-4 py-1"
+                  >
+                    {result <= DAILY_AVERAGE_KG ? "Below Average" : "Above Average"}
+                  </Badge>
                   
                   <div className="bg-muted/50 rounded-xl p-4 mb-6 flex items-start gap-3 text-left">
                     <Info className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
                     <div className="text-sm text-muted-foreground">
                       <p>
-                        The average person produces about <strong>0.13 tons of CO₂ per day</strong>. 
-                        {result < 0.13 
-                          ? " Great job! You're below average." 
+                        The average person produces about <strong>{DAILY_AVERAGE_KG} kg of CO₂ per day</strong>. 
+                        {result <= DAILY_AVERAGE_KG 
+                          ? " Great job! You're below or at average." 
                           : " There's room for improvement - check out our recommendations!"}
                       </p>
                     </div>
