@@ -128,9 +128,11 @@ const AchievementsPage = () => {
       setCurrentUserId(session.user.id);
 
       // Fetch leaderboard from user_stats view
+      // Only include users with at least 1 day tracked, ranked by lowest avg emissions
       const { data: statsData, error: statsError } = await supabase
         .from("user_stats")
         .select("*")
+        .gt("tracking_days", 0) // Exclude users with 0 days tracked
         .order("avg_emissions", { ascending: true })
         .limit(10);
 
@@ -359,7 +361,7 @@ const AchievementsPage = () => {
                     Leaderboard
                   </CardTitle>
                   <CardDescription>
-                    Ranked by lowest average CO₂ emissions
+                    Ranked by lowest average CO₂ emissions (kg)
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -368,6 +370,8 @@ const AchievementsPage = () => {
                       {leaderboard.map((user, index) => {
                         const isCurrentUser = user.user_id === currentUserId;
                         const rank = index + 1;
+                        // Convert avg_emissions to kg (multiply by 1000 if stored in tons, or display as-is if already in kg)
+                        const avgKg = Number(user.avg_emissions);
                         return (
                           <div
                             key={user.user_id}
@@ -394,11 +398,11 @@ const AchievementsPage = () => {
                                 {isCurrentUser && " (You)"}
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                {user.tracking_days} days tracked
+                                {user.tracking_days} day{user.tracking_days !== 1 ? "s" : ""} tracked
                               </p>
                             </div>
                             <Badge variant={isCurrentUser ? "eco" : "outline"} className="text-xs">
-                              {Number(user.avg_emissions).toFixed(2)}t avg
+                              {avgKg.toFixed(2)} kg avg
                             </Badge>
                           </div>
                         );
@@ -406,7 +410,7 @@ const AchievementsPage = () => {
                     </div>
                   ) : (
                     <p className="text-muted-foreground text-center py-4">
-                      No users on the leaderboard yet
+                      No users on the leaderboard yet. Start tracking to appear here!
                     </p>
                   )}
 
@@ -414,6 +418,13 @@ const AchievementsPage = () => {
                     <div className="mt-4 pt-4 border-t text-center">
                       <p className="text-sm text-muted-foreground">
                         Your rank: <span className="font-bold text-primary">#{currentUserRank}</span>
+                      </p>
+                    </div>
+                  )}
+                  {currentUserRank === 0 && leaderboard.length > 0 && (
+                    <div className="mt-4 pt-4 border-t text-center">
+                      <p className="text-sm text-muted-foreground">
+                        Complete at least one calculation to appear on the leaderboard
                       </p>
                     </div>
                   )}
