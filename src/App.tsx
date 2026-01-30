@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Calculator from "./pages/Calculator";
 import Achievements from "./pages/Achievements";
 import CalculationDetail from "./pages/CalculationDetail";
+import Simulation from "./pages/Simulation";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -25,6 +26,7 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/dashboard/:id" element={<CalculationDetail />} />
           <Route path="/calculator" element={<Calculator />} />
+          <Route path="/simulation" element={<Simulation />} />
           <Route path="/achievements" element={<Achievements />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

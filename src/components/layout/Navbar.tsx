@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Leaf, Menu, X, LayoutDashboard, Calculator, Trophy, LogOut, Home, User } from "lucide-react";
+import { Leaf, Menu, X, LayoutDashboard, Calculator, Trophy, LogOut, Home, User, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -16,6 +16,7 @@ const navLinks = [
   { href: "/home", label: "Home", icon: Home },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/calculator", label: "Calculator", icon: Calculator },
+  { href: "/simulation", label: "Simulation", icon: Lightbulb },
   { href: "/achievements", label: "Achievements", icon: Trophy },
 ];
 
