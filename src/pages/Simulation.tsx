@@ -63,6 +63,7 @@ interface SimulationState {
 const SimulationPage = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [hasData, setHasData] = useState(false);
 
   // Current (baseline) values - fetched from user's latest calculation
   const [baselineValues, setBaselineValues] = useState<SimulationState>({
@@ -105,9 +106,10 @@ const SimulationPage = () => {
         .eq("user_id", session.user.id)
         .order("calculation_date", { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (latestCalc) {
+        setHasData(true);
         const baseline: SimulationState = {
           vehicleDistance: latestCalc.car_miles ?? 0,
           vehicleType: latestCalc.vehicle_type || "car",
@@ -229,6 +231,30 @@ const SimulationPage = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!hasData) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <main className="pt-20 pb-16">
+          <div className="container mx-auto px-4">
+            <div className="text-center py-20 max-w-md mx-auto">
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+                <Lightbulb className="w-8 h-8 text-primary" />
+              </div>
+              <h2 className="text-2xl font-bold mb-3">No Calculation Found</h2>
+              <p className="text-muted-foreground mb-6">
+                Please complete your first carbon footprint calculation before using the What-If Simulation.
+              </p>
+              <Button onClick={() => navigate("/calculator")} className="gradient-eco text-primary-foreground">
+                Go to Calculator
+              </Button>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }
