@@ -64,6 +64,7 @@ const SimulationPage = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [hasData, setHasData] = useState(false);
+  const [storedTotalEmissions, setStoredTotalEmissions] = useState<number | null>(null);
 
   // Current (baseline) values - fetched from user's latest calculation
   const [baselineValues, setBaselineValues] = useState<SimulationState>({
@@ -110,6 +111,7 @@ const SimulationPage = () => {
 
       if (latestCalc) {
         setHasData(true);
+        setStoredTotalEmissions(latestCalc.total_emissions);
         const baseline: SimulationState = {
           vehicleDistance: latestCalc.car_miles ?? 0,
           vehicleType: latestCalc.vehicle_type || "car",
@@ -171,8 +173,15 @@ const SimulationPage = () => {
     };
   };
 
-  const baselineEmissions = useMemo(() => calculateEmissions(baselineValues), [baselineValues]);
+  const baselineEmissionsCalc = useMemo(() => calculateEmissions(baselineValues), [baselineValues]);
   const whatIfEmissions = useMemo(() => calculateEmissions(whatIfValues), [whatIfValues]);
+
+  // Use the stored total_emissions from DB as the authoritative baseline total
+  // to avoid recalculation inconsistencies. Category breakdowns still use calculated values.
+  const baselineEmissions = useMemo(() => ({
+    ...baselineEmissionsCalc,
+    total: storedTotalEmissions ?? baselineEmissionsCalc.total,
+  }), [baselineEmissionsCalc, storedTotalEmissions]);
 
   const difference = whatIfEmissions.total - baselineEmissions.total;
   const percentageChange = baselineEmissions.total > 0 
