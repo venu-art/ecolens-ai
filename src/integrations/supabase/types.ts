@@ -135,7 +135,18 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      get_global_leaderboard: {
+        Args: never
+        Returns: {
+          avg_emissions: number
+          badge_count: number
+          name: string
+          total_calculations: number
+          total_emissions: number
+          tracking_days: number
+          user_id: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

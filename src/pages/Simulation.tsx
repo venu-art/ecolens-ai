@@ -66,28 +66,28 @@ const SimulationPage = () => {
 
   // Current (baseline) values - fetched from user's latest calculation
   const [baselineValues, setBaselineValues] = useState<SimulationState>({
-    vehicleDistance: 10,
+    vehicleDistance: 0,
     vehicleType: "car",
     fuelType: "petrol",
-    publicTransport: 5,
-    electricity: 8,
+    publicTransport: 0,
+    electricity: 0,
     renewable: false,
-    gas: 2,
+    gas: 0,
     diet: "mixed",
-    shopping: 500,
+    shopping: 0,
   });
 
   // What-if simulation values
   const [whatIfValues, setWhatIfValues] = useState<SimulationState>({
-    vehicleDistance: 10,
+    vehicleDistance: 0,
     vehicleType: "car",
     fuelType: "petrol",
-    publicTransport: 5,
-    electricity: 8,
+    publicTransport: 0,
+    electricity: 0,
     renewable: false,
-    gas: 2,
+    gas: 0,
     diet: "mixed",
-    shopping: 500,
+    shopping: 0,
   });
 
   useEffect(() => {
@@ -109,15 +109,15 @@ const SimulationPage = () => {
 
       if (latestCalc) {
         const baseline: SimulationState = {
-          vehicleDistance: latestCalc.car_miles || 10,
+          vehicleDistance: latestCalc.car_miles ?? 0,
           vehicleType: latestCalc.vehicle_type || "car",
           fuelType: latestCalc.car_type || "petrol",
-          publicTransport: latestCalc.public_transit || 5,
-          electricity: latestCalc.electricity || 8,
+          publicTransport: latestCalc.public_transit ?? 0,
+          electricity: latestCalc.electricity ?? 0,
           renewable: latestCalc.renewable || false,
-          gas: latestCalc.gas || 2,
+          gas: latestCalc.gas ?? 0,
           diet: latestCalc.diet || "mixed",
-          shopping: latestCalc.shopping || 500,
+          shopping: latestCalc.shopping ?? 0,
         };
         setBaselineValues(baseline);
         setWhatIfValues(baseline);
