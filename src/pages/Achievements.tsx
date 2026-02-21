@@ -127,14 +127,10 @@ const AchievementsPage = () => {
 
       setCurrentUserId(session.user.id);
 
-      // Fetch leaderboard from user_stats view
-      // Only include users with at least 1 day tracked, ranked by lowest avg emissions
+      // Fetch global leaderboard using security definer function
+      // This bypasses RLS to show all users' aggregated stats
       const { data: statsData, error: statsError } = await supabase
-        .from("user_stats")
-        .select("*")
-        .gt("tracking_days", 0) // Exclude users with 0 days tracked
-        .order("avg_emissions", { ascending: true })
-        .limit(10);
+        .rpc("get_global_leaderboard");
 
       if (statsError) {
         console.error("Error fetching leaderboard:", statsError);
