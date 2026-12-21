@@ -1,73 +1,142 @@
-# Welcome to your Lovable project
+🌱 EcoLens – AI-Powered Carbon Footprint Advisory System
 
-## Project info
+Track. Analyze. Reduce. Sustain.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+📌 About the Project
 
-## How can I edit this code?
+EcoLens is a web-based carbon footprint monitoring and advisory platform designed to help individuals understand and reduce their daily CO₂ emissions.
 
-There are several ways of editing your application.
+It calculates carbon emissions based on everyday activities such as transportation, electricity consumption, fuel usage, and lifestyle choices. The platform provides personalized sustainability recommendations, interactive What-If simulations, emission comparisons, and a leaderboard to encourage environmentally responsible behavior.
 
-**Use Lovable**
+🎯 Project Objectives
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+- Calculate daily carbon footprints in kilograms (kg) of CO₂.
+- Monitor emissions from transportation, energy consumption, and lifestyle activities.
+- Compare individual emissions with a standard daily benchmark.
+- Provide personalized recommendations to reduce carbon emissions.
+- Simulate the impact of lifestyle changes through What-If analysis.
+- Encourage sustainable behavior through achievements and leaderboard rankings.
 
-Changes made via Lovable will be committed automatically to this repo.
+✨ Key Features
 
-**Use your preferred IDE**
+1. User Authentication
+- Secure user registration and login.
+- Individual user accounts and data management.
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+2. Carbon Footprint Calculator
+- Calculates emissions from transportation, electricity, gas, diet, and shopping.
+- Uses predefined emission factors.
+- Displays total daily emissions in kg CO₂.
+- Compares emissions against a 25 kg CO₂/day benchmark.
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+3. Interactive Dashboard
+- Displays carbon footprint summaries.
+- Shows emission breakdowns and historical trends.
+- Provides insights into environmental impact.
 
-Follow these steps:
+4. AI-Based Recommendation System
+- Analyzes user emission patterns.
+- Identifies high-emission activities.
+- Provides personalized suggestions for reducing emissions.
+- Offers positive reinforcement and improvement suggestions for users with lower emissions.
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+5. What-If Simulation
+- Allows users to modify transportation and energy usage values.
+- Recalculates emissions based on modified inputs.
+- Displays potential emission savings.
+- Helps users understand the environmental impact of alternative lifestyle choices.
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+6. Global Leaderboard
+- Compares registered users based on their average carbon emissions.
+- Displays rankings based on lower average emissions.
+- Encourages users to adopt sustainable habits.
 
-# Step 3: Install the necessary dependencies.
-npm i
+7. Achievements and Badges
+- Rewards users for completing sustainability-related activities.
+- Tracks achievements and progress.
+- Encourages consistent carbon footprint monitoring.
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
+8. Report Generation
+- Generates downloadable carbon footprint reports.
+- Includes emission summaries, category breakdowns, and recommendations.
 
-**Edit a file directly in GitHub**
+🛠️ Technology Stack
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+| Category         Technologies |
+|-------------------------------|
+| Frontend         React.js, TypeScript |
+| Styling          Tailwind CSS |
+| UI Components     Shadcn UI |
+| Icons             Lucide React |
+| Backend Services  Supabase |
+| Database          PostgreSQL |
+| Authentication    Supabase Auth |
+| Version Control   Git and GitHub |
 
-**Use GitHub Codespaces**
+⚙️ Algorithms Used
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+1. Carbon Emission Calculation Algorithm
 
-## What technologies are used for this project?
+Calculates emissions by multiplying user activity values with predefined emission factors and adding the results.
 
-This project is built with:
+2. What-If Simulation Algorithm
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+Recalculates emissions using modified user inputs and compares the simulated result with the original emission value.
 
-## How can I deploy this project?
+3. Leaderboard Ranking Algorithm
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+Calculates average emissions for each user and sorts users in ascending order to determine rankings.
 
-## Can I connect a custom domain to my Lovable project?
+4. AI-Based Recommendation Logic
 
-Yes, you can!
+Analyzes emission categories and applies predefined sustainability rules to generate personalized recommendations.
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+5. Data Aggregation Algorithm
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+Collects and summarizes historical emission records to display daily totals, averages, and emission trends.
+
+ 🔄 System Workflow
+
+1. User registers or logs into EcoLens.
+2. User enters daily activity information.
+3. The calculator processes the inputs using emission factors.
+4. Total carbon emissions are calculated in kg CO₂.
+5. Results are saved in the database.
+6. Dashboard displays emission information and trends.
+7. Recommendation system provides suggestions.
+8. What-If simulation demonstrates possible emission reductions.
+9. Leaderboard compares users' average emissions.
+
+🌍 Benefits of EcoLens
+
+- Increases awareness of personal carbon emissions.
+- Encourages environmentally friendly lifestyle choices.
+- Helps users identify activities that contribute most to emissions.
+- Makes carbon footprint monitoring easier.
+- Promotes sustainability through gamification and comparisons.
+
+🚀 Future Enhancements
+
+- Integration with real-time carbon emission data sources.
+- Improved AI-based recommendation capabilities.
+- Advanced environmental analytics and visualization.
+- Cloud deployment for wider accessibility.
+- More accurate and region-specific emission factors.
+
+🎓 Project Information
+
+Project Name: EcoLens
+
+Project Type: Web-Based Environmental Sustainability Application
+
+Domain: Web Development, Environmental Technology, AI-Based Advisory Systems
+
+Primary Goal: To help individuals monitor, understand, and reduce their daily carbon footprint.
+
+---
+
+🌿 Our Vision
+
+To create environmental awareness through technology and empower individuals to make smarter, greener, and more sustainable decisions.
+
+EcoLens – Every Small Action Makes a Greener Future! 🌍
